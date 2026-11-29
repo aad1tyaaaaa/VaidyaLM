@@ -530,3 +530,21 @@ If the split changes between runs, your ablations are not comparable. The tests 
 
 ### Manual to-do for you
 - [ ] Run `python -m tests.test_split` locally.
+
+## Maintenance — schema tests (`tests/test_schema.py`)
+
+**What landed:** `tests/test_schema.py`, checks for `src/etl/schema.py`, the gatekeeper that decides whether an
+instruction pair is allowed into the dataset. Run it with `python -m tests.test_schema` (needs `pydantic`).
+
+### The idea: bad rows should be rejected loudly, with a reason
+Training on a malformed row (a label that disagrees with its answer, a question with no context) quietly teaches the
+model the wrong thing. The schema refuses such rows and puts them in a quarantine list with a human-readable reason, so
+you can see *why* data was dropped instead of guessing. The tests lock in:
+- **Good rows pass**, and MedQuAD rows may have no context or label.
+- **PubMedQA-style rows need context**, otherwise they are quarantined.
+- **Label and response must agree:** `label="no"` with a response starting `Answer: yes` is rejected.
+- **Bad values are rejected:** unknown label, unknown source, a too-short question.
+- **Reasons are kept** on every quarantined row.
+
+### Manual to-do for you
+- [ ] Run `python -m tests.test_schema` locally.
