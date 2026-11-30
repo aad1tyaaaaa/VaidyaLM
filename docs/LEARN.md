@@ -548,3 +548,22 @@ you can see *why* data was dropped instead of guessing. The tests lock in:
 
 ### Manual to-do for you
 - [ ] Run `python -m tests.test_schema` locally.
+
+## Maintenance — clean, dedupe and chunk tests (`tests/test_clean.py`)
+
+**What landed:** `tests/test_clean.py`, checks for the three middle steps of the ETL: `clean.py`, `dedupe.py` and
+`chunk.py`. Run it with `python -m tests.test_clean` (needs `datasketch`).
+
+### The idea: every filter should be able to say *why* it dropped a row
+Cleaning is a series of small gates (too short, wrong language, label not yes/no/maybe, answer just repeats the
+question). Each gate returns a reason, which is what feeds the data funnel in the dataset card. Dedupe uses MinHash:
+it turns text into a compact "fingerprint" so near-identical rows can be found without comparing every pair. The same
+index also holds the PubMedQA test questions, so a training row that matches the test set is counted as *leakage*
+rather than a plain duplicate. Chunking cuts long text at a sentence boundary so the row fits the training window. The tests lock in:
+- **Each drop reason fires** on a row built to trigger it, and good rows pass untouched.
+- **Question echo is stripped** from the start of an answer.
+- **Duplicates vs leakage** are counted separately, and distinct rows survive.
+- **Truncation** never exceeds the limit and prefers sentence boundaries.
+
+### Manual to-do for you
+- [ ] Run `python -m tests.test_clean` locally.
