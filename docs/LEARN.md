@@ -567,3 +567,22 @@ rather than a plain duplicate. Chunking cuts long text at a sentence boundary so
 
 ### Manual to-do for you
 - [ ] Run `python -m tests.test_clean` locally.
+
+## Maintenance — pair-building tests (`tests/test_build_pairs.py`)
+
+**What landed:** `tests/test_build_pairs.py`, checks for `src/etl/build_pairs.py`, the step that turns a cleaned
+record into the final `{question, context, response}` training row. Run it with `python -m tests.test_build_pairs`
+(no extra packages needed).
+
+### The idea: teach the format, not just the facts
+For PubMedQA-style rows the response is written as `Answer: yes|no|maybe` plus a one-line `Reason:` (the first sentence
+of the original answer). That is exactly the format the evaluation prompt asks for, so the model learns to reply in a
+shape the scorer can parse. If this step silently changed, fine-tuning would still run but parse-failure rate would
+jump at eval time. MedQuAD rows have no label, so their raw answer is kept as is. The tests lock in:
+- **First-sentence splitting** on `.`, `?` and `!`, and text without punctuation is returned whole.
+- **Labeled rows** get the structured `Answer/Reason` response.
+- **Unlabeled rows** keep the raw answer.
+- **Output fields** are exactly the schema's fields; `answer` and any extras are dropped.
+
+### Manual to-do for you
+- [ ] Run `python -m tests.test_build_pairs` locally.
