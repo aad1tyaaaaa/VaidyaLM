@@ -586,3 +586,22 @@ jump at eval time. MedQuAD rows have no label, so their raw answer is kept as is
 
 ### Manual to-do for you
 - [ ] Run `python -m tests.test_build_pairs` locally.
+
+## Maintenance — parser tests (`tests/test_parse.py`)
+
+**What landed:** `tests/test_parse.py`, checks for `src/etl/parse.py`, the first ETL step that turns raw shards
+(MedQuAD XML folders, PubMedQA JSONL files) into uniform records. Run it with `python -m tests.test_parse`
+(needs `beautifulsoup4` and `lxml`, both in `requirements.txt`).
+
+### The idea: normalise early, so every later step sees one shape
+Raw sources disagree on everything: XML vs JSON, field names, HTML inside text. The parser maps all of them to the
+same six columns (`id, source, question, context, answer, label`). Ids matter most: MedQuAD reuses document ids across
+files, so ids are built from folder + file name + pair id to stay unique (an earlier bug crashed the dedupe step).
+The tests lock in:
+- **HTML is stripped** only when tags are present; plain text and `None` pass through.
+- **MedQuAD ids** are unique and contain the folder and file name; empty answers are kept (cleaning drops them later).
+- **PubMedQA rows** are renamed to the shared columns (`long_answer` becomes `answer`).
+- **Directory shards** are read in sorted order, so reruns are deterministic.
+
+### Manual to-do for you
+- [ ] Run `python -m tests.test_parse` locally.
