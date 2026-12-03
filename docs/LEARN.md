@@ -605,3 +605,21 @@ The tests lock in:
 
 ### Manual to-do for you
 - [ ] Run `python -m tests.test_parse` locally.
+
+## Maintenance — synthetic-label tests (`tests/test_synth.py`)
+
+**What landed:** `tests/test_synth.py`, checks for `src/etl/synth.py`, which asks a large model to label unlabeled
+PubMed abstracts. Run it with `python -m tests.test_synth`. It needs no network and no token: the Hugging Face client
+is replaced by a fake that returns scripted replies.
+
+### The idea: don't trust a model's labels without a filter
+Labels written by a model can be wrong, so the pipeline keeps a synthetic row only when it passes two checks:
+- **Self-consistency:** the model is asked twice (low and high temperature). If the two labels disagree, the model is
+  unsure, so the row is dropped.
+- **Grounding:** the stated reason must mostly reuse words from the abstract (`grounded`). A reason about aspirin
+  for an abstract about metformin is a hallucination signal.
+The tests lock in both filters, the "reason = text after the first line" rule, the skip when `HF_TOKEN` is unset, and
+that a provider error (rate limit) skips one row instead of crashing the whole run.
+
+### Manual to-do for you
+- [ ] Run `python -m tests.test_synth` locally (needs `scikit-learn`, from `requirements.txt`).
