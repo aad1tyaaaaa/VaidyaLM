@@ -623,3 +623,24 @@ that a provider error (rate limit) skips one row instead of crashing the whole r
 
 ### Manual to-do for you
 - [ ] Run `python -m tests.test_synth` locally (needs `scikit-learn`, from `requirements.txt`).
+
+## Maintenance — inference-cache tests (`tests/test_infer.py`)
+
+**What landed:** `tests/test_infer.py`, checks for the caching logic in `src/eval/infer.py`. Run it with
+`python -m tests.test_infer`. It needs no GPU and downloads no model: the model loader is replaced by a function that
+fails the test if it is ever called.
+
+### The idea: never pay twice for the same prediction
+Running a 1.5B model over 1,000 examples is the slowest, most expensive step. So predictions are saved as small
+`part-*.jsonl` files in a folder named after the model and prompt. On a rerun, only examples whose `id` is missing from
+that folder are generated. The tests lock in:
+- **Folder naming:** a LoRA adapter is appended to the model name (`model+adapter`), so base and fine-tuned runs never
+  share a cache.
+- **Merging parts:** many part files (written by parallel shards) are read back as one id-to-prediction map; a missing
+  folder simply means "nothing cached yet".
+- **Full cache hit:** when everything is cached, the model is never loaded, and results come back in the order of the
+  input examples.
+- **CSV logging:** the header is written once, later runs append rows.
+
+### Manual to-do for you
+- [ ] Run `python -m tests.test_infer` locally (needs `scikit-learn`, from `requirements.txt`).
