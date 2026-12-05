@@ -19,12 +19,16 @@ MEDQUAD_ZIP = "https://github.com/abachaa/MedQuAD/archive/refs/heads/master.zip"
 SHARD_ROWS = 5000
 
 
+def _write_jsonl(path, rows):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.writelines(json.dumps(r) + "\n" for r in rows)
+
+
 def _write_shards(rows, prefix, size):
     out = RAW / "pubmedqa"
-    out.mkdir(parents=True, exist_ok=True)
     for i in range(0, len(rows), size):
-        with open(out / f"{prefix}_{i // size:03d}.jsonl", "w", encoding="utf-8") as f:
-            f.writelines(json.dumps(r) + "\n" for r in rows[i : i + size])
+        _write_jsonl(out / f"{prefix}_{i // size:03d}.jsonl", rows[i : i + size])
 
 
 def _pubmedqa(config, n):
