@@ -644,3 +644,21 @@ that folder are generated. The tests lock in:
 
 ### Manual to-do for you
 - [ ] Run `python -m tests.test_infer` locally (needs `scikit-learn`, from `requirements.txt`).
+
+## Bug fix + tests — ingest step (`src/etl/ingest.py`, `tests/test_ingest.py`)
+
+**What landed:** a real bug fix and `tests/test_ingest.py`. `ingest.py` called a helper `_write_jsonl` that was never
+defined, so the very first run on a clean machine (no cached `test_labeled.jsonl`) would crash with a `NameError`.
+The helper now exists and `_write_shards` reuses it. Run the checks with `python -m tests.test_ingest`; they use temp
+folders and never touch the network.
+
+### The idea: tests catch the code paths you only hit once
+Ingest downloads data once and caches it, so the "first run" branch is exactly the one nobody exercises while
+developing (the cache is already there). A small test that builds the folder layout by hand and calls the function
+covers both the cached path and the file-writing helpers. The tests lock in:
+- **JSONL round trip:** what `_write_jsonl` writes, `load_test_rows` reads back, including non-ASCII text.
+- **Sharding:** rows split into zero-padded `artificial_000.jsonl`, `_001`, ... so sorted order equals row order.
+- **Deterministic shard list:** MedQuAD folders (only those containing XML) come first, sorted, then PubMedQA shards.
+
+### Manual to-do for you
+- [ ] Run `python -m tests.test_ingest` locally.
