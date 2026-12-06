@@ -662,3 +662,22 @@ covers both the cached path and the file-writing helpers. The tests lock in:
 
 ### Manual to-do for you
 - [ ] Run `python -m tests.test_ingest` locally.
+
+## Maintenance — training-config tests (`tests/test_train.py`)
+
+**What landed:** `tests/test_train.py`, checks for the helpers in `src/train/sft_lora.py`. Run with
+`python -m tests.test_train`. No GPU and no model download: the tokenizer is replaced by a tiny fake (one token per
+character).
+
+### The idea: test the parts of training that can silently go wrong
+Fine-tuning mistakes rarely crash; they just give a worse model. Two spots are easy to get quietly wrong:
+- **Config layering:** `load_config` starts from `DEFAULTS`, overlays the YAML file, then applies command-line
+  overrides (ignoring ones left as `None`). The tests check that order, and that every shipped `configs/*.yaml` parses,
+  so a typo in an ablation file is caught before you burn Kaggle GPU hours.
+- **Label masking:** the model should learn only from the *answer*, not from re-predicting the prompt. `encode` marks
+  prompt tokens with `-100` (the value PyTorch's loss ignores). The tests confirm the prompt is fully masked, the
+  response tokens keep real labels, and truncation to `max_seq_len` cuts ids, labels and attention mask together so
+  they never get out of step.
+
+### Manual to-do for you
+- [ ] Run `python -m tests.test_train` locally (needs `pyyaml`, from `requirements.txt`).
