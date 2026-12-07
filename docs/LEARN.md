@@ -681,3 +681,22 @@ Fine-tuning mistakes rarely crash; they just give a worse model. Two spots are e
 
 ### Manual to-do for you
 - [ ] Run `python -m tests.test_train` locally (needs `pyyaml`, from `requirements.txt`).
+
+## Maintenance — timing-script tests (`tests/test_time_airflow.py`)
+
+**What landed:** `tests/test_time_airflow.py`, offline checks for `baseline/time_airflow.py`, the script that triggers
+the two Airflow DAGs through the REST API and records how long they took. Run with `python -m tests.test_time_airflow`.
+No Airflow server, no password and no waiting: the HTTP `call` and `time.sleep` are swapped for fakes.
+
+### The idea: the headline number deserves the most careful test
+The "≥25% faster than the naive script" claim in `PLAN.MD` rests entirely on this script's stopwatch. If it measured
+the wrong thing, every result would be wrong without any crash. The tests pin down two behaviours:
+- **Duration = DAG run `end_date − start_date`** as Airflow records it (not our own clock), and the script keeps
+  polling until the run reaches `success`.
+- **A failed run stops everything** (`SystemExit`) instead of quietly writing a bogus timing row to the CSV.
+
+Replacing a network call with a small fake function (called "monkeypatching") is the standard trick for testing code
+that normally talks to a server.
+
+### Manual to-do for you
+- [ ] Run `python -m tests.test_time_airflow` locally (needs `scikit-learn`, from `requirements.txt`).
