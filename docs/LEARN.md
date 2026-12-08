@@ -700,3 +700,18 @@ that normally talks to a server.
 
 ### Manual to-do for you
 - [ ] Run `python -m tests.test_time_airflow` locally (needs `scikit-learn`, from `requirements.txt`).
+
+## Maintenance — naive-pipeline tests (`tests/test_naive_pipeline.py`)
+
+**What landed:** `tests/test_naive_pipeline.py`, offline checks for `baseline/naive_pipeline.py`, the sequential
+script that the Airflow DAGs are timed against. Run with `python -m tests.test_naive_pipeline`. Every stage (ingest,
+parse, clean, dedupe, inference, ...) is replaced by a tiny fake, so nothing is downloaded and no model is loaded.
+
+### The idea: a fair baseline must stay naive in exactly the agreed ways
+The "≥25% faster" claim only means something if the baseline really is the plain version: shards handled one after
+another, and evaluation done **one example at a time with no prediction cache**. The tests lock those properties in
+(`batch_size=1`, `pred_root=None`, stage order), so nobody can later "optimize" the baseline by accident and quietly
+shrink the measured speed-up. They also check that `main` writes one CSV row per run.
+
+### Manual to-do for you
+- [ ] Run `python -m tests.test_naive_pipeline` locally (needs the packages in `requirements.txt`).
