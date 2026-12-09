@@ -715,3 +715,19 @@ shrink the measured speed-up. They also check that `main` writes one CSV row per
 
 ### Manual to-do for you
 - [ ] Run `python -m tests.test_naive_pipeline` locally (needs the packages in `requirements.txt`).
+
+## Maintenance — scorer tests (`tests/test_scorer.py`)
+
+**What landed:** `tests/test_scorer.py`, checks for `src/eval/scorer.py`, the code that reads `yes/no/maybe` out of a
+model's free text and computes accuracy, macro-F1 and parse-failure rate. Run with `python -m tests.test_scorer`.
+
+### The idea: the scorer is the ruler, so test the ruler
+Every number in the results table comes through this file. The tests pin down the sharp edges:
+- An explicit `Answer: yes` line beats a stray "no" earlier in the text.
+- Words like "know" or "yesterday" must not be mistaken for `no` / `yes` (the regex uses word boundaries, `\b`).
+- Output we cannot parse counts as **wrong**, not skipped, and is reported separately as the parse-failure %.
+- **Macro-F1** averages the F1 of each class equally, so a model that never says "maybe" scores lower on macro-F1
+  than on plain accuracy. That is why we report both on PubMedQA, where classes are imbalanced.
+
+### Manual to-do for you
+- [ ] Run `python -m tests.test_scorer` locally (needs `scikit-learn`, from `requirements.txt`).
