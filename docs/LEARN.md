@@ -731,3 +731,19 @@ Every number in the results table comes through this file. The tests pin down th
 
 ### Manual to-do for you
 - [ ] Run `python -m tests.test_scorer` locally (needs `scikit-learn`, from `requirements.txt`).
+
+## Maintenance — benchmark DAG tests (`tests/test_benchmark_dag.py`)
+
+**What landed:** `tests/test_benchmark_dag.py`, offline checks for the fan-out logic in `dags/benchmark_models.py`
+(the `benchmark_models` eval DAG). Run with `python -m tests.test_benchmark_dag`. It does **not** need Airflow.
+
+### The idea: test the logic inside a DAG without running the scheduler
+An Airflow DAG file is mostly plain Python functions wrapped in `@task`. The test swaps Airflow for a tiny stub that
+just records each decorated function, then calls those functions directly with made-up inputs. Two things get locked in:
+- **Job fan-out:** the DAG builds one job per (model × prompt) pair, and `adapter` is optional (defaults to `None`).
+- **Sharding:** each job is split into `n_shards` pieces with `examples[shard::n_shards]` ("take every n-th item,
+  starting at `shard`"). The test proves every example lands in exactly one shard, so the parallel inference step can
+  never silently drop or double-count examples and skew accuracy.
+
+### Manual to-do for you
+- [ ] Run `python -m tests.test_benchmark_dag` locally (needs `scikit-learn`, `pandas` from `requirements.txt`).
