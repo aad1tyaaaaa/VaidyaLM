@@ -747,3 +747,18 @@ just records each decorated function, then calls those functions directly with m
 
 ### Manual to-do for you
 - [ ] Run `python -m tests.test_benchmark_dag` locally (needs `scikit-learn`, `pandas` from `requirements.txt`).
+
+## Maintenance — ETL DAG tests (`tests/test_preprocess_dag.py`)
+
+**What landed:** `tests/test_preprocess_dag.py`, offline checks for the glue code in `dags/preprocess_corpus.py`
+(the `preprocess_corpus` ETL DAG). Run with `python -m tests.test_preprocess_dag`. It does **not** need Airflow.
+
+### The idea: keep DAG files thin, and test the thin glue anyway
+Each Airflow task in this DAG just calls one function in `src/etl/stages.py`, where the real work (and its tests) live.
+The test uses the same Airflow stub as the benchmark DAG test and checks three things:
+- **Every stage exists** (ingest, parse, clean, dedupe, chunk, build pairs, validate, split/push), so a renamed or deleted task is caught.
+- **Each task calls the right stage function**, and `dedupe_minhash` gets a real `list` (Airflow passes mapped outputs as a lazy iterable, and dedupe needs all shards at once).
+- **Pushing to the HF Hub needs two things at once:** the `push` run parameter *and* an `HF_TOKEN`. If either is missing the dataset stays local, so a stray click can never publish data by accident.
+
+### Manual to-do for you
+- [ ] Run `python -m tests.test_preprocess_dag` locally (needs `pandas`, `datasketch`, `scikit-learn` from `requirements.txt`).
